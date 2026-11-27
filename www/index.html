@@ -1,0 +1,761 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Pokédex Geográfica – Esmeralda</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  /* Concepto: Pokédex negra de Hoenn. Panel lateral con progreso en PC, barra superior y chips en celular. */
+  :root {
+    --bg: #000000;
+    --panel: #0b0e12;
+    --card: #14191f;
+    --line: #232a33;
+    --text: #f2f4f7;
+    --gray: #9aa3ad;
+    --dim: #6b7480;
+    --green: #22c55e;
+    --ocean: #1ca3c4;
+    --amber: #f2b134;
+    --m-grass: #2e9e5b;
+    --m-surf: #1ca3c4;
+    --m-old: #5bb7f0;
+    --m-good: #8b7cf6;
+    --m-super: #e26fb0;
+    --m-other: #f2b134;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 15px; line-height: 1.4; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; }
+
+  .app { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
+
+  /* ---------- Panel lateral ---------- */
+  .side { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; background: var(--panel); border-right: 1px solid var(--line); padding: 24px 18px; display: flex; flex-direction: column; gap: 20px; }
+  .brand small { display: block; letter-spacing: .18em; font-size: 11px; font-weight: 700; color: var(--ocean); text-transform: uppercase; }
+  .brand h1 { margin: 4px 0 0; font-size: 26px; line-height: 1.05; letter-spacing: -.01em; }
+  .brand h1 span { color: var(--ocean); }
+
+  .progress { display: flex; align-items: center; gap: 16px; }
+  .ring { position: relative; width: 96px; height: 96px; flex: none; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 9; }
+  .ring .track { stroke: var(--line); }
+  .ring .bar { stroke: var(--green); stroke-linecap: round; transition: stroke-dashoffset .4s ease; }
+  .ring .num { position: absolute; inset: 0; display: grid; place-items: center; font-size: 22px; font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; }
+  .progress .txt strong { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .progress .txt span { color: var(--gray); font-size: 13px; }
+
+  .nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav h2 { margin: 0 0 6px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+  .chip { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 9px 10px; cursor: pointer; color: var(--text); }
+  .chip:hover { background: var(--card); }
+  .chip.active { background: var(--card); border-color: var(--line); }
+  .chip .c { font-size: 12px; color: var(--gray); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chip.done .c { color: var(--green); font-weight: 700; }
+  .chip.evo span:first-child { color: var(--amber); }
+
+  .filters { display: flex; flex-direction: column; gap: 10px; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg button { background: transparent; border: 0; border-radius: 7px; padding: 8px 4px; cursor: pointer; font-size: 13px; color: var(--gray); }
+  .seg button[aria-pressed="true"] { background: #1f2630; color: var(--text); font-weight: 600; }
+  .search { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; color: var(--text); font: inherit; }
+  .search::placeholder { color: var(--dim); }
+  .reset { background: transparent; border: 1px solid var(--line); border-radius: 10px; color: var(--gray); padding: 9px 10px; cursor: pointer; font-size: 13px; }
+  .reset.armed { border-color: #ef4444; color: #ef4444; }
+  .side .foot { margin-top: auto; color: var(--dim); font-size: 12px; }
+
+  /* ---------- Contenido ---------- */
+  .main { padding: 28px 32px 80px; min-width: 0; }
+  .loc { margin-bottom: 56px; scroll-margin-top: 16px; }
+  .loc .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .18em; color: var(--ocean); text-transform: uppercase; }
+  .loc h2 { margin: 2px 0 4px; font-size: 38px; line-height: 1.05; letter-spacing: -.02em; }
+  .loc .desc { color: var(--gray); font-style: italic; margin: 0 0 6px; }
+  .loc .bar-wrap { display: flex; align-items: center; gap: 12px; margin: 10px 0 8px; padding-bottom: 14px; border-bottom: 2px solid var(--ocean); }
+  .loc .bar { flex: 1; height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .loc .bar i { display: block; height: 100%; width: 0; background: var(--green); transition: width .4s ease; }
+  .loc .bar-wrap b { font-variant-numeric: tabular-nums; color: var(--green); min-width: 3.4em; text-align: right; }
+  .loc .bar-wrap span { color: var(--gray); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .loc.evosec .eyebrow { color: var(--amber); }
+  .loc.evosec .bar-wrap { border-bottom-color: var(--amber); }
+
+  .method { margin-top: 24px; }
+  .method h3 { margin: 0 0 8px; font-size: 18px; padding-left: 12px; border-left: 5px solid var(--mc); }
+  .method .note { margin: 0 0 10px 17px; color: var(--gray); font-size: 13px; font-style: italic; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+
+  .card { position: relative; display: flex; gap: 14px; align-items: stretch; text-align: left; width: 100%; background: var(--card); border: 1.5px solid transparent; border-radius: 16px; padding: 10px; cursor: pointer; transition: opacity .2s, border-color .2s, transform .1s; }
+  .card:hover { border-color: var(--line); }
+  .card:active { transform: scale(.985); }
+  .card:focus-visible { outline: 2px solid var(--ocean); outline-offset: 2px; }
+  .art { position: relative; flex: none; width: 96px; height: 96px; align-self: flex-start; background: #fff; border-radius: 16px; display: grid; place-items: center; overflow: hidden; }
+  .art img { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: contain; }
+  .art img.px { image-rendering: pixelated; }
+  .art .n { color: #b8bec6; font-weight: 700; font-size: 14px; }
+  .art.ok .n { display: none; }
+  .info { min-width: 0; display: flex; flex-direction: column; gap: 1px; flex: 1; }
+  .name { font-size: 20px; font-weight: 800; line-height: 1.1; }
+  .type { color: var(--gray); font-size: 13px; }
+  .pct { font-size: 32px; font-weight: 800; color: var(--green); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .pct.gift { font-size: 22px; color: var(--amber); }
+  .lvl { color: var(--dim); font-size: 12px; }
+  .cap { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+  .cap .t { grid-column: 1 / -1; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); font-weight: 700; }
+  .cap .v { font-size: 12.5px; color: var(--gray); }
+  .cap .v b { display: block; font-size: 17px; color: var(--ocean); font-variant-numeric: tabular-nums; }
+  .cap.na .v { grid-column: 1 / -1; }
+  .tick { position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; color: transparent; font-weight: 800; font-size: 15px; }
+  .card.caught { opacity: .6; border-color: rgba(34,197,94,.55); }
+  .card.caught .name { text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: var(--green); }
+  .card.caught .tick { background: var(--green); border-color: var(--green); color: #00150a; }
+  .empty { color: var(--dim); padding: 40px 0; }
+
+  /* ---------- Evoluciones ---------- */
+  .evo-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; margin-top: 12px; background: #0d1116; border: 1px solid var(--line); border-radius: 18px; }
+  .evo-line .grp { display: flex; flex-direction: column; gap: 8px; }
+  .ecard { width: 215px; padding: 8px; gap: 10px; align-items: center; }
+  .ecard .art { width: 64px; height: 64px; border-radius: 12px; align-self: center; }
+  .ecard .name { font-size: 16px; padding-right: 26px; }
+  .ecard .type { font-size: 12px; }
+  .ecard .tick { top: 7px; right: 7px; width: 22px; height: 22px; font-size: 13px; }
+  .arr { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; max-width: 150px; color: var(--gray); font-size: 12px; line-height: 1.25; }
+  .arr b { color: var(--amber); font-size: 22px; line-height: 1; }
+
+  /* ---------- Celular ---------- */
+  .top { display: none; }
+  @media (max-width: 860px) {
+    .app { display: block; }
+    .side { display: none; }
+    .top { display: block; position: sticky; top: 0; z-index: 20; background: rgba(0,0,0,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); padding: max(10px, env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 8px max(14px, env(safe-area-inset-left, 0px)); }
+    .top .row { display: flex; align-items: center; gap: 12px; }
+    .top .ttl { font-weight: 800; font-size: 16px; flex: 1; min-width: 0; }
+    .top .ttl small { display: block; font-size: 10px; letter-spacing: .16em; color: var(--ocean); }
+    .top .pc { font-size: 22px; font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; }
+    .top .pbar { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 8px 0; }
+    .top .pbar i { display: block; height: 100%; width: 0; background: var(--green); transition: width .4s ease; }
+    .top .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+    .top .chips::-webkit-scrollbar { display: none; }
+    .top .chip { flex: none; border: 1px solid var(--line); border-radius: 99px; padding: 6px 12px; font-size: 13px; }
+    .top .chip.active { background: var(--green); border-color: var(--green); color: #00150a; }
+    .top .chip.active .c, .top .chip.evo.active span:first-child { color: #00150a; }
+    .top .tools { display: flex; gap: 8px; margin-top: 4px; }
+    .top .tools .search { flex: 1; padding: 8px 10px; font-size: 14px; }
+    .top .tools .seg { flex: none; }
+    .top .tools .seg button { padding: 6px 8px; font-size: 12px; }
+    .main { padding: 14px max(14px, env(safe-area-inset-right, 0px)) 90px max(14px, env(safe-area-inset-left, 0px)); }
+    .loc h2 { font-size: 30px; }
+    .loc { scroll-margin-top: 150px; }
+    .grid { grid-template-columns: 1fr; }
+    .evo-line { flex-direction: column; align-items: stretch; }
+    .evo-line .grp { width: 100%; }
+    .ecard { width: 100%; }
+    .arr { max-width: none; flex-direction: row; justify-content: center; gap: 8px; }
+    .arr b { transform: rotate(90deg); }
+    .mfoot { display: flex; justify-content: center; margin-top: 24px; }
+  }
+  @media (min-width: 861px) { .mfoot { display: none; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand"><small>Hoenn · Tercera generación</small><h1>Pokédex<br><span>Geográfica</span></h1></div>
+    <div class="progress">
+      <div class="ring">
+        <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="42"></circle><circle class="bar" id="ringBar" cx="50" cy="50" r="42"></circle></svg>
+        <div class="num" id="ringNum">0%</div>
+      </div>
+      <div class="txt"><strong id="countTxt">0 / 0</strong><span>especies registradas</span></div>
+    </div>
+    <div class="nav"><h2>Ubicaciones</h2><div id="navSide" style="display:flex;flex-direction:column;gap:4px"></div></div>
+    <div class="filters">
+      <div class="seg" id="segSide" role="group" aria-label="Filtro"></div>
+      <input class="search" id="searchSide" type="search" placeholder="Buscar Pokémon" autocomplete="off">
+      <div class="seg" style="grid-template-columns:1fr 1fr">
+        <button type="button" data-bk="export">Guardar copia</button>
+        <button type="button" data-bk="import">Cargar copia</button>
+      </div>
+      <button class="reset" id="resetSide" type="button">Reiniciar progreso</button>
+    </div>
+    <div class="foot">Tocá un Pokémon para tacharlo. Si aparece en varias rutas, se tacha en todas. Las evoluciones se tachan aparte, en la sección Evoluciones.</div>
+  </aside>
+
+  <div style="min-width:0">
+    <header class="top" id="top">
+      <div class="row">
+        <div class="ttl"><small>POKÉDEX GEOGRÁFICA</small>Pokémon Esmeralda</div>
+        <div class="pc" id="topPc">0%</div>
+      </div>
+      <div class="pbar"><i id="topBar"></i></div>
+      <div class="chips" id="navTop"></div>
+      <div class="tools">
+        <input class="search" id="searchTop" type="search" placeholder="Buscar" autocomplete="off">
+        <div class="seg" id="segTop" role="group" aria-label="Filtro"></div>
+      </div>
+    </header>
+    <main class="main" id="main">
+      <div class="mfoot" style="gap:10px;flex-wrap:wrap"><button class="reset" type="button" data-bk="export">Guardar copia</button><button class="reset" type="button" data-bk="import">Cargar copia</button><button class="reset" id="resetTop" type="button">Reiniciar progreso</button></div>
+      <input type="file" id="bkFile" accept="application/json,.json" hidden>
+    </main>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Datos: Pokémon Esmeralda (Serebii.net / Poketools). Para agregar ubicaciones, sumá un objeto a DATA. ----------
+  var METHODS = {
+    grass: { label: "Hierba alta", c: "var(--m-grass)" },
+    surf:  { label: "Surf", c: "var(--m-surf)" },
+    old:   { label: "Caña Vieja", c: "var(--m-old)" },
+    good:  { label: "Caña Buena", c: "var(--m-good)" },
+    super: { label: "Súper Caña", c: "var(--m-super)" },
+    other: { label: "Otros métodos", c: "var(--m-other)" }
+  };
+  var ORDER = ["grass", "surf", "old", "good", "super", "other"];
+
+  // Índice base de captura (0–255) de cada especie, por n.º de Pokédex nacional.
+  var RATE = { 265:255, 261:255, 263:255, 270:255, 280:235, 273:255, 183:190, 118:225, 129:255, 341:205,
+               278:190, 279:45, 72:190, 320:125, 319:60, 276:200, 285:255, 266:120, 268:120, 287:255,
+               309:120, 312:200, 311:200, 316:225, 43:255, 27:255, 328:255, 343:255, 331:190, 339:190,
+               74:255, 322:255, 327:255, 218:190, 227:25, 333:255, 271:120, 336:90, 274:120, 39:170,
+               277:45, 293:190, 290:255, 63:200, 300:255, 314:150, 313:150, 264:90, 310:45, 352:200,
+               357:200, 262:127, 359:30, 353:225, 44:120, 318:225, 360:125, 370:225, 222:60, 116:225,
+               321:60, 379:3 };
+
+  // Ícono de cada especie en WikiDex: [carpeta, marca de tiempo, nombre del archivo], por n.º de Pokédex nacional.
+  var WD = "https://images.wikidexcdn.net/mwuploads/wikidex/";
+  var IMG = {
+    252:["9/99","20230318114918","Treecko"], 253:["a/a9","20230318114413","Grovyle"], 254:["4/46","20230318115104","Sceptile"],
+    255:["b/b0","20230318114149","Torchic"], 256:["8/84","20230318113927","Combusken"], 257:["a/a1","20230318113827","Blaziken"],
+    258:["d/dc","20230318114255","Mudkip"], 259:["2/24","20230318114225","Marshtomp"], 260:["c/c6","20230318114011","Swampert"],
+    261:["8/88","20230318114836","Poochyena"], 262:["7/76","20230318114426","Mightyena"], 263:["b/b3","20230318114233","Zigzagoon"],
+    264:["7/76","20230318113952","Linoone"], 265:["1/1a","20230318115122","Wurmple"], 266:["a/a8","20230318114015","Silcoon"],
+    267:["9/9c","20230318114330","Beautifly"], 268:["1/13","20230318114409","Cascoon"], 269:["2/2d","20230318115129","Dustox"],
+    270:["8/86","20230318115038","Lotad"], 271:["0/07","20230318114047","Lombre"], 272:["6/63","20230318113729","Ludicolo"],
+    273:["8/87","20230318114855","Seedot"], 274:["1/10","20230318113857","Nuzleaf"], 275:["b/b1","20230318113859","Shiftry"],
+    276:["7/76","20230318114131","Taillow"], 277:["a/a9","20230318115120","Swellow"], 278:["f/f6","20230318113842","Wingull"],
+    279:["7/78","20230318114753","Pelipper"], 280:["f/f6","20230318114336","Ralts"], 281:["4/41","20230318114619","Kirlia"],
+    282:["9/94","20230318114539","Gardevoir"], 285:["c/cf","20230318114059","Shroomish"], 286:["5/5f","20230318113844","Breloom"],
+    287:["5/5b","20230318114930","Slakoth"], 288:["6/67","20230318114701","Vigoroth"], 289:["9/92","20230318114526","Slaking"],
+    290:["f/f8","20230318114848","Nincada"], 291:["b/b0","20230318114505","Ninjask"], 292:["7/73","20230318114040","Shedinja"],
+    293:["e/e7","20230318115145","Whismur"], 294:["a/a4","20230318114145","Loudred"], 295:["d/d5","20230318115110","Exploud"],
+    63:["4/47","20230318114644","Abra"], 64:["b/bd","20230318114328","Kadabra"], 65:["7/7f","20230318114629","Alakazam"],
+    118:["4/42","20230318113727","Goldeen"], 119:["1/1b","20230318114057","Seaking"], 129:["5/57","20230318114911","Magikarp"],
+    130:["6/6c","20230318114421","Gyarados"], 183:["d/dd","20230318114154","Marill"], 184:["3/34","20230318113945","Azumarill"],
+    74:["8/89","20230318113753","Geodude"], 75:["c/cd","20230318115054","Graveler"], 76:["c/cd","20230318114943","Golem"],
+    300:["1/12","20230318114147","Skitty"], 301:["4/4c","20230318113929","Delcatty"], 72:["f/f8","20230318115031","Tentacool"],
+    73:["e/e2","20230318114844","Tentacruel"], 27:["0/0b","20230318114936","Sandshrew"], 28:["c/cb","20230318114507","Sandslash"],
+    39:["7/79","20230318115118","Jigglypuff"], 40:["6/6a","20230318114730","Wigglytuff"], 43:["a/a6","20230318114449","Oddish"],
+    44:["3/3e","20230318115012","Gloom"], 45:["6/6d","20230318114318","Vileplume"], 182:["b/b4","20230318114246","Bellossom"],
+    316:["3/34","20230318114512","Gulpin"], 317:["a/a8","20230318113751","Swalot"], 318:["8/8b","20230318114349","Carvanha"],
+    319:["a/a8","20230318114438","Sharpedo"], 320:["7/70","20230318114802","Wailmer"], 321:["3/36","20230318114959","Wailord"],
+    322:["2/27","20230318114945","Numel"], 323:["d/d0","20230318114214","Camerupt"], 218:["3/3c","20230318113804","Slugma"],
+    219:["c/c6","20230318114556","Magcargo"], 328:["5/5f","20230318115025","Trapinch"], 329:["f/fe","20230318114347","Vibrava"],
+    330:["1/19","20230318114724","Flygon"], 331:["c/c7","20230318114852","Cacnea"], 332:["4/46","20230318114114","Cacturne"],
+    333:["c/cc","20230318113816","Swablu"], 334:["a/ab","20230318114231","Altaria"], 339:["8/82","20230318114705","Barboach"],
+    340:["9/91","20230318114549","Whiscash"], 341:["1/1e","20230318114838","Corphish"], 342:["e/ea","20230318114953","Crawdaunt"],
+    343:["e/ec","20230318115143","Baltoy"], 344:["4/44","20230318114905","Claydol"], 116:["0/08","20230318115040","Horsea"],
+    117:["f/f4","20230318114419","Seadra"], 230:["e/e5","20230318115048","Kingdra"], 309:["b/ba","20230318114028","Electrike"],
+    310:["b/bb","20230318114253","Manectric"], 311:["6/6b","20230318113737","Plusle"], 312:["8/8b","20230318114941","Minun"],
+    313:["d/dc","20230318113749","Volbeat"], 314:["6/6c","20230318114728","Illumise"], 327:["5/56","20230318114602","Spinda"],
+    352:["7/76","20230318113846","Kecleon"], 359:["d/dd","20230318115004","Absol"], 357:["6/6d","20230318114405","Tropius"],
+    336:["a/a8","20230318113916","Seviper"], 227:["7/7c","20230318114417","Skarmory"], 370:["3/30","20230318114320","Luvdisc"],
+    222:["d/d3","20230318114857","Corsola"], 351:["8/84","20230318115135","Castform"], 360:["a/a9","20230318114358","Wynaut"],
+    202:["3/3a","20230318114749","Wobbuffet"], 353:["5/59","20230318114042","Shuppet"], 354:["c/cd","20230318113733","Banette"]
+  };
+  var ART = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/";
+
+  // Tipos (para la sección de evoluciones), por n.º de Pokédex nacional.
+  var TYPE = {
+    252:"Planta",253:"Planta",254:"Planta",255:"Fuego",256:"Fuego/Lucha",257:"Fuego/Lucha",258:"Agua",259:"Agua/Tierra",260:"Agua/Tierra",
+    261:"Siniestro",262:"Siniestro",263:"Normal",264:"Normal",265:"Bicho",266:"Bicho",268:"Bicho",267:"Bicho/Volador",269:"Bicho/Veneno",
+    270:"Agua/Planta",271:"Agua/Planta",272:"Agua/Planta",273:"Planta",274:"Planta/Siniestro",275:"Planta/Siniestro",
+    276:"Normal/Volador",277:"Normal/Volador",278:"Agua/Volador",279:"Agua/Volador",280:"Psíquico",281:"Psíquico",282:"Psíquico",
+    285:"Planta",286:"Planta/Lucha",287:"Normal",288:"Normal",289:"Normal",290:"Bicho/Tierra",291:"Bicho/Volador",292:"Bicho/Fantasma",
+    293:"Normal",294:"Normal",295:"Normal",63:"Psíquico",64:"Psíquico",65:"Psíquico",118:"Agua",119:"Agua",129:"Agua",130:"Agua/Volador",
+    183:"Agua",184:"Agua",74:"Roca/Tierra",75:"Roca/Tierra",76:"Roca/Tierra",300:"Normal",301:"Normal",72:"Agua/Veneno",73:"Agua/Veneno",
+    27:"Tierra",28:"Tierra",39:"Normal",40:"Normal",43:"Planta/Veneno",44:"Planta/Veneno",45:"Planta/Veneno",182:"Planta",
+    316:"Veneno",317:"Veneno",318:"Agua/Siniestro",319:"Agua/Siniestro",320:"Agua",321:"Agua",322:"Fuego/Tierra",323:"Fuego/Tierra",
+    218:"Fuego",219:"Fuego/Roca",328:"Tierra",329:"Tierra/Dragón",330:"Tierra/Dragón",331:"Planta",332:"Planta/Siniestro",
+    333:"Normal/Volador",334:"Dragón/Volador",339:"Agua/Tierra",340:"Agua/Tierra",341:"Agua",342:"Agua/Siniestro",
+    343:"Tierra/Psíquico",344:"Tierra/Psíquico",116:"Agua",117:"Agua",230:"Agua/Dragón",309:"Eléctrico",310:"Eléctrico",
+    353:"Fantasma",354:"Fantasma",360:"Psíquico",202:"Psíquico"
+  };
+
+  // Líneas evolutivas: g = grupos de formas (cada grupo es una etapa), c = condición para pasar a la etapa siguiente.
+  var LINES = [
+    { g:[[[252,"Treecko"]],[[253,"Grovyle"]],[[254,"Sceptile"]]], c:["Nv. 16","Nv. 36"] },
+    { g:[[[255,"Torchic"]],[[256,"Combusken"]],[[257,"Blaziken"]]], c:["Nv. 16","Nv. 36"] },
+    { g:[[[258,"Mudkip"]],[[259,"Marshtomp"]],[[260,"Swampert"]]], c:["Nv. 16","Nv. 36"] },
+    { g:[[[261,"Poochyena"]],[[262,"Mightyena"]]], c:["Nv. 18"] },
+    { g:[[[263,"Zigzagoon"]],[[264,"Linoone"]]], c:["Nv. 20"] },
+    { g:[[[265,"Wurmple"]],[[266,"Silcoon"],[268,"Cascoon"]],[[267,"Beautifly"],[269,"Dustox"]]], c:["Nv. 7 (Silcoon o Cascoon, al azar)","Nv. 10 (Silcoon → Beautifly, Cascoon → Dustox)"] },
+    { g:[[[270,"Lotad"]],[[271,"Lombre"]],[[272,"Ludicolo"]]], c:["Nv. 14","Piedra Agua"] },
+    { g:[[[273,"Seedot"]],[[274,"Nuzleaf"]],[[275,"Shiftry"]]], c:["Nv. 14","Piedra Hoja"] },
+    { g:[[[276,"Taillow"]],[[277,"Swellow"]]], c:["Nv. 22"] },
+    { g:[[[278,"Wingull"]],[[279,"Pelipper"]]], c:["Nv. 25"] },
+    { g:[[[280,"Ralts"]],[[281,"Kirlia"]],[[282,"Gardevoir"]]], c:["Nv. 20","Nv. 30"] },
+    { g:[[[285,"Shroomish"]],[[286,"Breloom"]]], c:["Nv. 23"] },
+    { g:[[[287,"Slakoth"]],[[288,"Vigoroth"]],[[289,"Slaking"]]], c:["Nv. 18","Nv. 36"] },
+    { g:[[[290,"Nincada"]],[[291,"Ninjask"],[292,"Shedinja"]]], c:["Nv. 20 (Shedinja aparece si hay un lugar libre en el equipo y una Poké Ball en la mochila)"] },
+    { g:[[[293,"Whismur"]],[[294,"Loudred"]],[[295,"Exploud"]]], c:["Nv. 20","Nv. 40"] },
+    { g:[[[63,"Abra"]],[[64,"Kadabra"]],[[65,"Alakazam"]]], c:["Nv. 16","Intercambio"] },
+    { g:[[[118,"Goldeen"]],[[119,"Seaking"]]], c:["Nv. 33"] },
+    { g:[[[129,"Magikarp"]],[[130,"Gyarados"]]], c:["Nv. 20"] },
+    { g:[[[183,"Marill"]],[[184,"Azumarill"]]], c:["Nv. 18"] },
+    { g:[[[74,"Geodude"]],[[75,"Graveler"]],[[76,"Golem"]]], c:["Nv. 25","Intercambio"] },
+    { g:[[[300,"Skitty"]],[[301,"Delcatty"]]], c:["Piedra Lunar"] },
+    { g:[[[72,"Tentacool"]],[[73,"Tentacruel"]]], c:["Nv. 30"] },
+    { g:[[[27,"Sandshrew"]],[[28,"Sandslash"]]], c:["Nv. 22"] },
+    { g:[[[39,"Jigglypuff"]],[[40,"Wigglytuff"]]], c:["Piedra Lunar"] },
+    { g:[[[43,"Oddish"]],[[44,"Gloom"]],[[45,"Vileplume"],[182,"Bellossom"]]], c:["Nv. 21","Piedra Hoja → Vileplume · Piedra Solar → Bellossom"] },
+    { g:[[[316,"Gulpin"]],[[317,"Swalot"]]], c:["Nv. 26"] },
+    { g:[[[318,"Carvanha"]],[[319,"Sharpedo"]]], c:["Nv. 30"] },
+    { g:[[[320,"Wailmer"]],[[321,"Wailord"]]], c:["Nv. 40"] },
+    { g:[[[322,"Numel"]],[[323,"Camerupt"]]], c:["Nv. 33"] },
+    { g:[[[218,"Slugma"]],[[219,"Magcargo"]]], c:["Nv. 38"] },
+    { g:[[[328,"Trapinch"]],[[329,"Vibrava"]],[[330,"Flygon"]]], c:["Nv. 35","Nv. 45"] },
+    { g:[[[331,"Cacnea"]],[[332,"Cacturne"]]], c:["Nv. 32"] },
+    { g:[[[333,"Swablu"]],[[334,"Altaria"]]], c:["Nv. 35"] },
+    { g:[[[339,"Barboach"]],[[340,"Whiscash"]]], c:["Nv. 30"] },
+    { g:[[[341,"Corphish"]],[[342,"Crawdaunt"]]], c:["Nv. 30"] },
+    { g:[[[343,"Baltoy"]],[[344,"Claydol"]]], c:["Nv. 36"] },
+    { g:[[[116,"Horsea"]],[[117,"Seadra"]],[[230,"Kingdra"]]], c:["Nv. 32","Intercambio con Escama Dragón"] },
+    { g:[[[309,"Electrike"]],[[310,"Manectric"]]], c:["Nv. 26"] },
+    { g:[[[353,"Shuppet"]],[[354,"Banette"]]], c:["Nv. 37"] },
+    { g:[[[360,"Wynaut"]],[[202,"Wobbuffet"]]], c:["Nv. 15"] }
+  ];
+
+  // Tablas de agua que se repiten en muchas rutas.
+  var SURF_SEA = [["Tentacool","Agua/Veneno","60%","5–35",72],["Wingull","Agua/Volador","35%","10–30",278],["Pelipper","Agua/Volador","5%","25–30",279]];
+  var OLD_SEA  = [["Magikarp","Agua","70%","5–10",129],["Tentacool","Agua/Veneno","30%","5–10",72]];
+  var GOOD_SEA = [["Magikarp","Agua","60%","10–30",129],["Tentacool","Agua/Veneno","20%","10–30",72],["Wailmer","Agua","20%","10–30",320]];
+  var SUPER_W  = [["Wailmer","Agua","100%","20–45",320]];
+  var SUPER_DEEP = [["Sharpedo","Agua/Siniestro","40%","30–35",319],["Wailmer","Agua","60%","25–45",320]];
+  var SURF_FRESH = [["Marill","Agua","99%","5–35",183],["Goldeen","Agua","1%","20–30",118]];
+  var OLD_FRESH  = [["Magikarp","Agua","70%","5–10",129],["Goldeen","Agua","30%","5–10",118]];
+  var GOOD_BARB  = [["Magikarp","Agua","60%","10–30",129],["Goldeen","Agua","20%","10–30",118],["Barboach","Agua/Tierra","20%","10–30",339]];
+  var SUPER_BARB = [["Barboach","Agua/Tierra","100%","20–45",339]];
+  var GRASS_121 = [["Shuppet","Fantasma","30%","26–28",353],["Poochyena","Siniestro","20%","26",261],["Mightyena","Siniestro","20%","26–28",262],["Oddish","Planta/Veneno","15%","26–28",43],["Wingull","Agua/Volador","9%","26–28",278],["Gloom","Planta/Veneno","5%","28",44],["Kecleon","Normal","1%","25",352]];
+
+  function sea(extra) {
+    var m = { surf: SURF_SEA, old: OLD_SEA, good: GOOD_SEA, super: SUPER_W };
+    for (var k in extra) m[k] = extra[k];
+    return m;
+  }
+
+  // [nombre, tipo, porcentaje ("Regalo" / "Fijo" si no es un encuentro normal), nivel, n.º Pokédex]
+  var DATA = [
+    { name: "Ruta 101", desc: "La primera ruta de la aventura.",
+      m: { grass: [["Wurmple","Bicho","45%","2–3",265],["Poochyena","Siniestro","45%","2–3",261],["Zigzagoon","Normal","10%","2–3",263]],
+           other: [["Treecko","Planta","Regalo","5",252],["Torchic","Fuego","Regalo","5",255],["Mudkip","Agua","Regalo","5",258]] },
+      notes: { other: "Pokémon inicial: se elige uno solo de la mochila del Profesor Abedul." } },
+    { name: "Ruta 102", desc: "Ruta de praderas y estanques que conecta con Ciudad Petalia.",
+      m: { grass: [["Wurmple","Bicho","30%","3–4",265],["Poochyena","Siniestro","30%","3–4",261],["Lotad","Agua/Planta","20%","3–4",270],["Zigzagoon","Normal","15%","3–4",263],["Ralts","Psíquico","4%","4",280],["Seedot","Planta","1%","3",273]],
+           surf: [["Marill","Agua","99%","5–35",183],["Goldeen","Agua","1%","20–30",118]],
+           old: [["Magikarp","Agua","70%","5–10",129],["Goldeen","Agua","30%","5–10",118]],
+           good: [["Magikarp","Agua","60%","10–30",129],["Goldeen","Agua","20%","10–30",118],["Corphish","Agua","20%","10–30",341]],
+           super: [["Corphish","Agua","100%","20–45",341]] } },
+    { name: "Ruta 103", desc: "Ruta costera al norte; para cruzar el río hace falta Surf.",
+      m: { grass: [["Poochyena","Siniestro","60%","2–4",261],["Zigzagoon","Normal","30%","2–4",263],["Wingull","Agua/Volador","10%","2–4",278]],
+           surf: [["Tentacool","Agua/Veneno","60%","5–35",72],["Wingull","Agua/Volador","35%","10–30",278],["Pelipper","Agua/Volador","5%","25–30",279]],
+           old: [["Magikarp","Agua","70%","5–10",129],["Tentacool","Agua/Veneno","30%","5–10",72]],
+           good: [["Magikarp","Agua","60%","10–30",129],["Tentacool","Agua/Veneno","20%","10–30",72],["Wailmer","Agua","20%","10–30",320]],
+           super: [["Wailmer","Agua","60%","25–45",320],["Sharpedo","Agua/Siniestro","40%","30–35",319]] } },
+    { name: "Ruta 104", desc: "Dividida en un tramo sur y uno norte por el Bosque Petalia.",
+      m: { grass: [["Poochyena","Siniestro","40%","4–5",261],["Marill","Agua","20%","4–5",183],["Wurmple","Bicho","20%","4–5",265],["Taillow","Normal/Volador","10%","4–5",276],["Wingull","Agua/Volador","10%","3–5",278]],
+           surf: [["Wingull","Agua/Volador","95%","10–30",278],["Pelipper","Agua/Volador","5%","25–30",279]],
+           old: [["Magikarp","Agua","100%","5–10",129]],
+           good: [["Magikarp","Agua","100%","10–30",129]],
+           super: [["Magikarp","Agua","100%","20–45",129]] },
+      notes: { grass: "Una sola tabla de hierba para toda la ruta (tramo sur y norte)." } },
+    { name: "Bosque Petalia", desc: "Bosque entre los dos tramos de la Ruta 104.",
+      m: { grass: [["Poochyena","Siniestro","30%","5–6",261],["Wurmple","Bicho","25%","5–6",265],["Shroomish","Planta","15%","5–6",285],["Silcoon","Bicho","10%","5",266],["Cascoon","Bicho","10%","5",268],["Taillow","Normal/Volador","5%","5–6",276],["Slakoth","Normal","5%","5–6",287]] } },
+
+    { name: "Ruta 105", desc: "Ruta marítima sin hierba alta: solo se encuentra surfeando o pescando.", m: sea({}) },
+    { name: "Ruta 106", desc: "Ruta marítima junto a Ciudad Arborada, con encuentros solo en el agua.", m: sea({}) },
+    { name: "Ciudad Arborada", desc: "Pueblo isleño sin hierba alta; solo hay Pokémon al pescar desde la costa.",
+      m: { old: OLD_SEA, good: GOOD_SEA, super: SUPER_W } },
+    { name: "Ruta 107", desc: "Ruta marítima al este de Ciudad Arborada, solo agua.", m: sea({}) },
+    { name: "Ruta 108", desc: "Ruta marítima que lleva hacia el Barco Abandonado, solo agua.", m: sea({}) },
+    { name: "Ruta 109", desc: "Ruta marítima con playa que conecta con Ciudad Portual, solo agua.", m: sea({}) },
+    { name: "Ruta 110", desc: "Camino de hierba junto a la Ciclovía, con Pokémon eléctricos y salida al mar.",
+      m: sea({ grass: [["Electrike","Eléctrico","30%","12–13",309],["Poochyena","Siniestro","20%","12",261],["Minun","Eléctrico","15%","13",312],["Gulpin","Veneno","15%","12–13",316],["Oddish","Planta/Veneno","10%","13",43],["Wingull","Agua/Volador","8%","12",278],["Plusle","Eléctrico","2%","12–13",311]] }) },
+    { name: "Ruta 111", desc: "Ruta con un gran desierto de arena, lago y rocas que se pueden romper.",
+      m: { grass: [["Sandshrew","Tierra","35%","19–21",27],["Trapinch","Tierra","35%","19–21",328],["Baltoy","Tierra/Psíquico","24%","19–21",343],["Cacnea","Planta","6%","20–22",331]],
+           surf: SURF_FRESH, old: OLD_FRESH, good: GOOD_BARB, super: SUPER_BARB,
+           other: [["Geodude","Roca/Tierra","100%","5–20",74]] },
+      notes: { grass: "Solo en el desierto (hacen falta las Gafas Antiarena). No hay otra hierba en esta ruta.", other: "Se obtiene rompiendo rocas con Golpe Roca." } },
+    { name: "Ruta 112", desc: "Ruta montañosa de hierba que lleva al Sendero Ardiente y al teleférico.",
+      m: { grass: [["Numel","Fuego/Tierra","75%","14–16",322],["Marill","Agua","25%","14–16",183]] } },
+    { name: "Ruta 113", desc: "Ruta cubierta de ceniza volcánica donde se recogen Cenizas.",
+      m: { grass: [["Spinda","Normal","70%","14–16",327],["Slugma","Fuego","25%","14–16",218],["Skarmory","Acero/Volador","5%","16",227]] },
+      notes: { grass: "Hierba cubierta de ceniza volcánica." } },
+    { name: "Ruta 114", desc: "Ruta de hierba junto a un río y un lago, cerca de la Cascada Meteoro.",
+      m: { grass: [["Swablu","Normal/Volador","40%","15–17",333],["Lotad","Agua/Planta","30%","15–16",270],["Lombre","Agua/Planta","20%","16–18",271],["Seviper","Veneno","9%","15–17",336],["Nuzleaf","Planta/Siniestro","1%","15",274]],
+           surf: SURF_FRESH, old: OLD_FRESH, good: GOOD_BARB, super: SUPER_BARB,
+           other: [["Geodude","Roca/Tierra","100%","5–20",74]] },
+      notes: { other: "Se obtiene rompiendo rocas con Golpe Roca." } },
+    { name: "Ruta 115", desc: "Ruta costera de acantilados al oeste de Ciudad Férrica, con Pokémon voladores y mucha pesca.",
+      m: sea({ grass: [["Taillow","Normal/Volador","40%","23–25",276],["Swablu","Normal/Volador","30%","23–25",333],["Jigglypuff","Normal","10%","24–25",39],["Swellow","Normal/Volador","10%","25",277],["Wingull","Agua/Volador","10%","24–26",278]] }) },
+    { name: "Ruta 116", desc: "Ruta que lleva al Túnel Rocoso de Ciudad Férrica, con Pokémon pequeños de bajo nivel.",
+      m: { grass: [["Poochyena","Siniestro","28%","6–8",261],["Whismur","Normal","20%","6",293],["Taillow","Normal/Volador","20%","6–8",276],["Nincada","Bicho/Tierra","20%","6–7",290],["Abra","Psíquico","10%","7",63],["Skitty","Normal","2%","7–8",300]] } },
+    { name: "Ruta 117", desc: "Ruta de prados y charcas junto a la Guardería Pokémon.",
+      m: { grass: [["Oddish","Planta/Veneno","40%","13–14",43],["Poochyena","Siniestro","30%","13–14",261],["Illumise","Bicho","18%","13–14",314],["Marill","Agua","10%","13",183],["Volbeat","Bicho","1%","13",313],["Seedot","Planta","1%","13",273]],
+           surf: SURF_FRESH, old: OLD_FRESH,
+           good: [["Magikarp","Agua","60%","10–30",129],["Goldeen","Agua","20%","10–30",118],["Corphish","Agua","20%","10–30",341]],
+           super: [["Corphish","Agua","100%","20–45",341]] } },
+    { name: "Ruta 118", desc: "Ruta de hierba y río que une Villa Verdeluz con Ciudad Malvalona, hogar de Electrike.",
+      m: { grass: [["Zigzagoon","Normal","30%","24–26",263],["Electrike","Eléctrico","30%","24–26",309],["Wingull","Agua/Volador","19%","25–27",278],["Linoone","Normal","10%","26",264],["Manectric","Eléctrico","10%","26",310],["Kecleon","Normal","1%","25",352]],
+           surf: SURF_SEA, old: OLD_SEA,
+           good: [["Magikarp","Agua","60%","10–30",129],["Tentacool","Agua/Veneno","20%","10–30",72],["Carvanha","Agua/Siniestro","20%","10–30",318]],
+           super: [["Carvanha","Agua/Siniestro","60%","20–45",318],["Sharpedo","Agua/Siniestro","40%","30–35",319]] },
+      notes: { old: "Las fuentes no coinciden en la segunda ranura (Tentacool o Goldeen). Acá se usó Tentacool; conviene confirmarlo en el juego." } },
+    { name: "Ruta 119", desc: "Larga ruta de río y hierba muy alta con lluvia frecuente, que lleva al Instituto Meteorológico.",
+      m: { grass: [["Oddish","Planta/Veneno","30%","24–27",43],["Zigzagoon","Normal","30%","25–27",263],["Linoone","Normal","30%","25–27",264],["Tropius","Planta/Volador","9%","25–27",357],["Kecleon","Normal","1%","25",352]],
+           surf: SURF_SEA, old: OLD_SEA,
+           good: [["Magikarp","Agua","60%","10–30",129],["Tentacool","Agua/Veneno","20%","10–30",72],["Carvanha","Agua/Siniestro","20%","10–30",318]],
+           super: [["Carvanha","Agua/Siniestro","100%","20–45",318]],
+           other: [["Kecleon","Normal","Fijo","30",352],["Castform","Normal","Regalo","25",351]] },
+      notes: { old: "Las fuentes no coinciden en la segunda ranura (Tentacool o Goldeen). Acá se usó Tentacool; conviene confirmarlo en el juego.",
+               super: "Feebas también puede aparecer con la Súper Caña, pero solo en algunas casillas de agua que cambian cada día. No está en la tabla porque no se pudo verificar su nivel.",
+               other: "Kecleon: encuentro fijo y casi invisible. Castform: regalo en el Instituto Meteorológico." } },
+    { name: "Ruta 120", desc: "Ruta de hierba alta y lluvia con un lago, por donde se llega a la Tumba Antigua.",
+      m: { grass: [["Mightyena","Siniestro","30%","25–27",262],["Oddish","Planta/Veneno","25%","25–27",43],["Poochyena","Siniestro","20%","25",261],["Marill","Agua","15%","25–27",183],["Absol","Siniestro","8%","25–27",359],["Seedot","Planta","1%","25",273],["Kecleon","Normal","1%","25",352]],
+           surf: SURF_FRESH, old: OLD_FRESH, good: GOOD_BARB, super: SUPER_BARB,
+           other: [["Kecleon","Normal","Fijo","30",352],["Registeel","Acero","Fijo","40",379]] },
+      notes: { other: "Kecleon: encuentro fijo que se revela con el Devon Scope. Registeel: encuentro fijo en la Tumba Antigua." } },
+    { name: "Ruta 121", desc: "Ruta costera con hierba y mar entre Ciudad Calagua, Pueblo Lavacalda y Villa Verdegal.",
+      m: sea({ grass: GRASS_121 }) },
+    { name: "Ruta 122", desc: "Ruta marina entre Ciudad Malvalona y el Monte Pira; solo se recorre surfeando.",
+      m: { surf: SURF_SEA, old: OLD_SEA, good: GOOD_SEA, super: SUPER_DEEP } },
+    { name: "Ruta 123", desc: "Ruta larga con hierba, agua y la casa del Maestro de Bayas, junto al Monte Pira.",
+      m: sea({ grass: GRASS_121 }) },
+    { name: "Ruta 124", desc: "Ruta marítima que rodea Ciudad Calagua, con buceo y la casa de los buscatesoros.",
+      m: { surf: SURF_SEA, old: OLD_SEA, good: GOOD_SEA, super: SUPER_DEEP } },
+    { name: "Ruta 125", desc: "Ruta marina al este de Ciudad Calagua con muchos entrenadores acuáticos.",
+      m: { surf: SURF_SEA, old: OLD_SEA, good: GOOD_SEA, super: SUPER_DEEP } },
+    { name: "Ruta 126", desc: "Ruta marina sobre la entrada submarina a Ciudad Sootopolis.",
+      m: { surf: SURF_SEA, old: OLD_SEA, good: GOOD_SEA, super: SUPER_DEEP } },
+    { name: "Ruta 127", desc: "Ruta marina con corrientes entre Ciudad Calagua y la Ruta 128.",
+      m: { surf: SURF_SEA, old: OLD_SEA, good: GOOD_SEA, super: SUPER_DEEP } },
+    { name: "Ruta 128", desc: "Ruta marina tranquila donde aparecen Luvdisc y Corsola.",
+      m: { surf: SURF_SEA, old: OLD_SEA,
+           good: [["Magikarp","Agua","60%","10–30",129],["Luvdisc","Agua","20%","10–30",370],["Wailmer","Agua","20%","10–30",320]],
+           super: [["Luvdisc","Agua","40%","30–35",370],["Wailmer","Agua","45%","30–45",320],["Corsola","Agua/Roca","15%","30–35",222]] } },
+    { name: "Ruta 129", desc: "Ruta marina al sur de Pacifidlog, donde puede aparecer Wailord.",
+      m: { surf: [["Tentacool","Agua/Veneno","60%","5–35",72],["Wingull","Agua/Volador","35%","10–30",278],["Pelipper","Agua/Volador","4%","25–30",279],["Wailord","Agua","1%","25–30",321]],
+           old: OLD_SEA, good: GOOD_SEA, super: SUPER_DEEP } },
+    { name: "Ruta 130", desc: "Ruta marina con una isla de hierba donde solo vive Wynaut; lleva a la Isla Espejismo.",
+      m: { grass: [["Wynaut","Psíquico","100%","5–50",360]], surf: SURF_SEA, old: OLD_SEA, good: GOOD_SEA, super: SUPER_DEEP } },
+    { name: "Ruta 131", desc: "Ruta marina que conduce al Pilar Celeste.",
+      m: { surf: SURF_SEA, old: OLD_SEA, good: GOOD_SEA, super: SUPER_DEEP } },
+    { name: "Ruta 132", desc: "Ruta marina con corrientes fuertes al este de Pacifidlog.",
+      m: { surf: SURF_SEA, old: OLD_SEA, good: GOOD_SEA,
+           super: [["Sharpedo","Agua/Siniestro","40%","30–35",319],["Wailmer","Agua","45%","30–45",320],["Horsea","Agua","15%","25–30",116]] } },
+    { name: "Ruta 133", desc: "Ruta marina con corrientes que desvían hacia la Ruta 134.",
+      m: { surf: SURF_SEA, old: OLD_SEA, good: GOOD_SEA,
+           super: [["Sharpedo","Agua/Siniestro","40%","30–35",319],["Wailmer","Agua","45%","30–45",320],["Horsea","Agua","15%","25–30",116]] } },
+    { name: "Ruta 134", desc: "Ruta marina del oeste de Hoenn, con corrientes que llevan a Ciudad Portual.",
+      m: { surf: SURF_SEA, old: OLD_SEA, good: GOOD_SEA,
+           super: [["Sharpedo","Agua/Siniestro","40%","30–35",319],["Wailmer","Agua","45%","30–45",320],["Horsea","Agua","15%","25–30",116]] } }
+  ];
+
+  // ---------- Captura (fórmula de 3.ª generación, Poké Ball, sin estado alterado) ----------
+  function catchChance(rate, hpFactor) {
+    var a = Math.min(255, rate * hpFactor);
+    if (a >= 255) return 100;
+    var b = 1048560 / Math.sqrt(Math.sqrt(16711680 / a));
+    return Math.pow(b / 65536, 4) * 100;
+  }
+  function fmt(p) { return p >= 99.5 ? "100%" : p < 10 ? p.toFixed(1).replace(".", ",") + "%" : Math.round(p) + "%"; }
+
+  // ---------- Estado ----------
+  var KEY = "pokedex-esmeralda-v1", KEY_EVO = "pokedex-esmeralda-evo-v1";
+  function load(k) { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (e) { return {}; } }
+  var caught = load(KEY), evoState = load(KEY_EVO);
+  // Se guarda en dos lugares (localStorage + IndexedDB) y se pide al navegador que no lo borre solo.
+  var DB = "pokedex-esmeralda-db";
+  function idb(fn) {
+    try {
+      var rq = indexedDB.open(DB, 1);
+      rq.onupgradeneeded = function () { rq.result.createObjectStore("s"); };
+      rq.onsuccess = function () { try { fn(rq.result); } catch (e) {} };
+    } catch (e) {}
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(caught)); localStorage.setItem(KEY_EVO, JSON.stringify(evoState)); } catch (e) {}
+    var snap = { caught: caught, evo: evoState };
+    idb(function (db) { db.transaction("s", "readwrite").objectStore("s").put(snap, "state"); });
+  }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  function isEmpty(o) { return !o || Object.keys(o).length === 0; }
+  function restoreFromIdb() {
+    if (!isEmpty(caught) || !isEmpty(evoState)) return;
+    idb(function (db) {
+      var g = db.transaction("s").objectStore("s").get("state");
+      g.onsuccess = function () {
+        var v = g.result;
+        if (v && (!isEmpty(v.caught) || !isEmpty(v.evo))) { caught = v.caught || {}; evoState = v.evo || {}; save(); refresh(); }
+      };
+    });
+  }
+  function exportBackup() {
+    var blob = new Blob([JSON.stringify({ app: "pokedex-esmeralda", caught: caught, evo: evoState })], { type: "application/json" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "pokedex-esmeralda-progreso.json";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function importBackup(file) {
+    if (!file) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var v = JSON.parse(r.result);
+        if (!v || v.app !== "pokedex-esmeralda") throw new Error("x");
+        caught = v.caught || {}; evoState = v.evo || {}; save(); refresh();
+      } catch (e) { alert("Ese archivo no es una copia válida de la Pokédex."); }
+    };
+    r.readAsText(file);
+  }
+  var filter = "all", query = "";
+
+  // ---------- Utilidades DOM ----------
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function norm(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+
+  // Especies únicas por ubicación y total
+  function speciesOf(loc) { var s = {}; ORDER.forEach(function (k) { (loc.m[k] || []).forEach(function (p) { s[p[4]] = 1; }); }); return Object.keys(s); }
+  var allSet = {}; DATA.forEach(function (l) { speciesOf(l).forEach(function (d) { allSet[d] = 1; }); });
+  var ALL = Object.keys(allSet);
+  var evoSet = {}; LINES.forEach(function (l) { l.g.forEach(function (gr) { gr.forEach(function (s) { evoSet[s[0]] = 1; }); }); });
+  var EVO_ALL = Object.keys(evoSet);
+
+  // ---------- Construcción ----------
+  var main = document.getElementById("main");
+  var navSide = document.getElementById("navSide"), navTop = document.getElementById("navTop");
+  var locEls = [], chipEls = [];
+
+  // Imagen: primero el ícono de WikiDex, y si no carga, el arte oficial.
+  function makeArt(dex) {
+    var art = el("span", "art"); art.appendChild(el("span", "n", "#" + String(dex).padStart(3, "0")));
+    var img = new Image(); img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+    var w = IMG[dex], stage = w ? 0 : 1;
+    img.onload = function () { art.classList.add("ok"); };
+    img.onerror = function () {
+      if (stage === 0) { stage = 1; img.classList.remove("px"); img.src = ART + dex + ".png"; }
+      else img.remove();
+    };
+    if (w) { img.classList.add("px"); img.src = WD + w[0] + "/latest/" + w[1] + "/" + w[2] + "_icono_G3.png"; }
+    else img.src = ART + dex + ".png";
+    art.appendChild(img);
+    return art;
+  }
+
+  function buildCard(p) {
+    var dex = p[4], rate = RATE[dex], gift = p[2] === "Regalo", fixed = p[2] === "Fijo";
+    var card = el("button", "card"); card.type = "button"; card.dataset.dex = dex; card.dataset.name = norm(p[0]); card.dataset.kind = "cap";
+    card.setAttribute("aria-pressed", "false");
+    var art = makeArt(dex);
+    var info = el("span", "info");
+    info.appendChild(el("span", "name", p[0]));
+    info.appendChild(el("span", "type", "Tipo: " + p[1]));
+    info.appendChild(el("span", "pct" + (gift || fixed ? " gift" : ""), gift ? "Regalo" : fixed ? "Encuentro fijo" : p[2]));
+    info.appendChild(el("span", "lvl", "Nivel " + p[3] + (gift ? " · Se recibe como regalo" : fixed ? " · Aparece siempre en el mismo lugar" : " · Probabilidad de aparición")));
+    var cap = el("span", "cap");
+    cap.appendChild(el("span", "t", "Probabilidad de captura"));
+    if (gift || !rate) {
+      cap.classList.add("na");
+      cap.appendChild(el("span", "v", "No se captura: se recibe como regalo."));
+    } else {
+      var v1 = el("span", "v"); v1.appendChild(el("b", null, fmt(catchChance(rate, 1 / 3)))); v1.appendChild(document.createTextNode("HP lleno"));
+      var v2 = el("span", "v"); v2.appendChild(el("b", null, fmt(catchChance(rate, 1)))); v2.appendChild(document.createTextNode("HP casi en 0"));
+      cap.appendChild(v1); cap.appendChild(v2);
+      cap.appendChild(el("span", "v", "Índice base " + rate + " / 255 · Poké Ball por lanzamiento")).style.gridColumn = "1 / -1";
+    }
+    info.appendChild(cap);
+    card.appendChild(art); card.appendChild(info); card.appendChild(el("span", "tick", "✓"));
+    card.addEventListener("click", function () { toggle(caught, dex); });
+    return card;
+  }
+
+  function buildEvoCard(s) {
+    var dex = s[0];
+    var card = el("button", "card ecard"); card.type = "button"; card.dataset.dex = dex; card.dataset.name = norm(s[1]); card.dataset.kind = "evo";
+    card.setAttribute("aria-pressed", "false");
+    var info = el("span", "info");
+    info.appendChild(el("span", "name", s[1]));
+    info.appendChild(el("span", "type", TYPE[dex] || ""));
+    card.appendChild(makeArt(dex)); card.appendChild(info); card.appendChild(el("span", "tick", "✓"));
+    card.addEventListener("click", function () { toggle(evoState, dex); });
+    return card;
+  }
+
+  function addChips(i, label, evo) {
+    [navSide, navTop].forEach(function (nav) {
+      var b = el("button", "chip" + (evo ? " evo" : "")); b.type = "button";
+      var c = el("span", "c", "0/0");
+      b.appendChild(el("span", null, label)); b.appendChild(c);
+      b.addEventListener("click", function () { locEls[i].sec.scrollIntoView({ behavior: "smooth", block: "start" }); });
+      nav.appendChild(b);
+      (chipEls[i] = chipEls[i] || []).push({ b: b, c: c });
+    });
+  }
+
+  DATA.forEach(function (loc, i) {
+    var sec = el("section", "loc"); sec.id = "loc-" + i;
+    sec.appendChild(el("div", "eyebrow", "Ubicación " + String(i + 1).padStart(2, "0")));
+    sec.appendChild(el("h2", null, loc.name));
+    sec.appendChild(el("p", "desc", loc.desc));
+    var bw = el("div", "bar-wrap"), bar = el("div", "bar"), fill = el("i"); bar.appendChild(fill);
+    var cnt = el("span"), pc = el("b"); bw.appendChild(bar); bw.appendChild(cnt); bw.appendChild(pc);
+    sec.appendChild(bw);
+    var methods = [];
+    ORDER.forEach(function (k) {
+      if (!loc.m[k]) return;
+      var ms = el("div", "method"); ms.style.setProperty("--mc", METHODS[k].c);
+      ms.appendChild(el("h3", null, METHODS[k].label));
+      if (loc.notes && loc.notes[k]) ms.appendChild(el("p", "note", loc.notes[k]));
+      var g = el("div", "grid"); loc.m[k].forEach(function (p) { g.appendChild(buildCard(p)); });
+      ms.appendChild(g); sec.appendChild(ms); methods.push(ms);
+    });
+    var empty = el("div", "empty", "Ningún Pokémon coincide con el filtro."); empty.hidden = true; sec.appendChild(empty);
+    main.insertBefore(sec, main.querySelector(".mfoot"));
+    locEls.push({ sec: sec, fill: fill, cnt: cnt, pc: pc, methods: methods, empty: empty, species: speciesOf(loc), evo: false });
+    addChips(i, loc.name, false);
+  });
+
+  // Sección de evoluciones
+  (function () {
+    var i = locEls.length;
+    var sec = el("section", "loc evosec"); sec.id = "loc-evo";
+    sec.appendChild(el("div", "eyebrow", "Seguimiento"));
+    sec.appendChild(el("h2", null, "Evoluciones"));
+    sec.appendChild(el("p", "desc", "Tachá cada forma cuando la tengas o la hayas evolucionado. Es independiente de las capturas de arriba."));
+    var bw = el("div", "bar-wrap"), bar = el("div", "bar"), fill = el("i"); bar.appendChild(fill);
+    var cnt = el("span"), pc = el("b"); bw.appendChild(bar); bw.appendChild(cnt); bw.appendChild(pc);
+    sec.appendChild(bw);
+    var lines = [];
+    LINES.forEach(function (l) {
+      var row = el("div", "evo-line");
+      l.g.forEach(function (gr, gi) {
+        if (gi > 0) { var a = el("div", "arr"); a.appendChild(el("b", null, "→")); a.appendChild(el("span", null, l.c[gi - 1])); row.appendChild(a); }
+        var g = el("div", "grp"); gr.forEach(function (s) { g.appendChild(buildEvoCard(s)); }); row.appendChild(g);
+      });
+      sec.appendChild(row); lines.push(row);
+    });
+    var empty = el("div", "empty", "Ninguna evolución coincide con el filtro."); empty.hidden = true; sec.appendChild(empty);
+    main.insertBefore(sec, main.querySelector(".mfoot"));
+    locEls.push({ sec: sec, fill: fill, cnt: cnt, pc: pc, methods: [], empty: empty, species: EVO_ALL, evo: true, lines: lines });
+    addChips(i, "Evoluciones", true);
+  })();
+
+  // ---------- Controles ----------
+  var FILTERS = [["all", "Todos"], ["missing", "Faltan"], ["caught", "Tachados"]];
+  ["segSide", "segTop"].forEach(function (id) {
+    var seg = document.getElementById(id);
+    FILTERS.forEach(function (f) {
+      var b = el("button", null, f[1]); b.type = "button"; b.dataset.f = f[0];
+      b.addEventListener("click", function () { filter = f[0]; refresh(); });
+      seg.appendChild(b);
+    });
+  });
+  ["searchSide", "searchTop"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", function (e) { query = norm(e.target.value.trim()); syncSearch(id); refresh(); });
+  });
+  function syncSearch(from) {
+    ["searchSide", "searchTop"].forEach(function (id) { var n = document.getElementById(id); if (id !== from) n.value = document.getElementById(from).value; });
+  }
+  ["resetSide", "resetTop"].forEach(function (id) {
+    var b = document.getElementById(id), t = null;
+    b.addEventListener("click", function () {
+      if (!b.classList.contains("armed")) {
+        b.classList.add("armed"); b.textContent = "¿Seguro? Tocá otra vez";
+        t = setTimeout(function () { b.classList.remove("armed"); b.textContent = "Reiniciar progreso"; }, 4000);
+      } else {
+        clearTimeout(t); b.classList.remove("armed"); b.textContent = "Reiniciar progreso";
+        caught = {}; evoState = {}; save(); refresh();
+      }
+    });
+  });
+
+  function toggle(state, dex) { if (state[dex]) delete state[dex]; else state[dex] = 1; save(); refresh(); }
+
+  // ---------- Actualización ----------
+  var circ = 2 * Math.PI * 42;
+  var ringBar = document.getElementById("ringBar"); ringBar.style.strokeDasharray = circ;
+  function pctOf(n, t) { return t ? Math.round(n / t * 100) : 0; }
+  function matches(c) {
+    var on = !!(c.dataset.kind === "evo" ? evoState : caught)[c.dataset.dex];
+    return (filter === "all" || (filter === "caught" ? on : !on)) && (!query || c.dataset.name.indexOf(query) !== -1);
+  }
+
+  function refresh() {
+    // Tarjetas
+    var cards = document.querySelectorAll(".card");
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i], evo = c.dataset.kind === "evo", on = !!(evo ? evoState : caught)[c.dataset.dex];
+      c.classList.toggle("caught", on); c.setAttribute("aria-pressed", on ? "true" : "false");
+      if (!evo) c.hidden = !matches(c);
+    }
+    // Secciones
+    locEls.forEach(function (L, idx) {
+      var state = L.evo ? evoState : caught;
+      var done = L.species.filter(function (d) { return state[d]; }).length, tot = L.species.length, p = pctOf(done, tot);
+      L.fill.style.width = p + "%"; L.cnt.textContent = done + " / " + tot; L.pc.textContent = p + "%";
+      var anyVisible = false;
+      if (L.evo) {
+        L.lines.forEach(function (row) {
+          var cs = row.querySelectorAll(".card"), vis = false;
+          for (var j = 0; j < cs.length; j++) if (matches(cs[j])) { vis = true; break; }
+          row.hidden = !vis; if (vis) anyVisible = true;
+        });
+      } else {
+        L.methods.forEach(function (ms) {
+          var vis = ms.querySelectorAll(".card:not([hidden])").length > 0; ms.hidden = !vis; if (vis) anyVisible = true;
+        });
+      }
+      L.empty.hidden = anyVisible;
+      chipEls[idx].forEach(function (ch) { ch.c.textContent = done + "/" + tot; ch.b.classList.toggle("done", done === tot && tot > 0); });
+    });
+    // Total (solo capturas)
+    var d = ALL.filter(function (x) { return caught[x]; }).length, p = pctOf(d, ALL.length);
+    document.getElementById("ringNum").textContent = p + "%";
+    ringBar.style.strokeDashoffset = circ * (1 - p / 100);
+    document.getElementById("countTxt").textContent = d + " / " + ALL.length;
+    document.getElementById("topPc").textContent = p + "%";
+    document.getElementById("topBar").style.width = p + "%";
+    document.querySelectorAll(".seg button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.f === filter ? "true" : "false"); });
+  }
+
+  // Ubicación activa al desplazarse
+  function markActive() {
+    var best = 0, y = window.innerHeight * 0.3;
+    locEls.forEach(function (L, i) { if (L.sec.getBoundingClientRect().top <= y) best = i; });
+    chipEls.forEach(function (arr, i) { arr.forEach(function (ch) { ch.b.classList.toggle("active", i === best); }); });
+  }
+  window.addEventListener("scroll", markActive, { passive: true });
+
+  document.querySelectorAll("[data-bk]").forEach(function (b) {
+    b.addEventListener("click", function () { if (b.dataset.bk === "export") exportBackup(); else document.getElementById("bkFile").click(); });
+  });
+  document.getElementById("bkFile").addEventListener("change", function (e) { importBackup(e.target.files[0]); e.target.value = ""; });
+
+  refresh(); markActive(); restoreFromIdb();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) { window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); }); }
+</script>
+</body>
+</html>

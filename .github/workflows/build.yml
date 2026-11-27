@@ -1,0 +1,23 @@
+name: Build EXE
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Detectar carpeta del proyecto
+        id: dir
+        shell: bash
+        run: echo "path=$(dirname "$(find . -name package.json -not -path '*/node_modules/*' | head -1)")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm install
+        working-directory: ${{ steps.dir.outputs.path }}
+      - run: npm run build
+        working-directory: ${{ steps.dir.outputs.path }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pokedex-exe
+          path: ${{ steps.dir.outputs.path }}/dist/Pokedex-Geografica.exe
